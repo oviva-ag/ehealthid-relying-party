@@ -63,7 +63,7 @@
     <version.micrometer>1.17.2</version.micrometer>
     <version.nimbus-jose-jwt>10.10</version.nimbus-jose-jwt>
     <version.logback.classic>1.6.6</version.logback.classic>
-    <version.wiremock>4.0.0-beta.38</version.wiremock>
+    <version.wiremock>4.0.0-beta.44</version.wiremock>
     <version.handlebars>4.5.0</version.handlebars>
 
     <spotless-maven-plugin.version>3.11.0</spotless-maven-plugin.version>
