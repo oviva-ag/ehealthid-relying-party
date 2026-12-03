@@ -39,34 +39,34 @@
     <maven.compiler.release>${maven.compiler.source}</maven.compiler.release>
 
     <version.jboss-logging>3.6.3.Final</version.jboss-logging>
-    <version.jackson>2.22.4</version.jackson>
-    <version.opentelemetry>1.67.0</version.opentelemetry>
-    <version.resteasy>7.0.5.Final</version.resteasy>
+    <version.jackson>2.23.0</version.jackson>
+    <version.opentelemetry>1.68.0</version.opentelemetry>
+    <version.resteasy>7.0.6.Final</version.resteasy>
     <version.undertow-core>2.4.4.Final</version.undertow-core>
     <version.undertow-servlet>2.3.27.Final</version.undertow-servlet>
     <version.caffeine>3.3.1</version.caffeine>
     <version.jsoup>1.24.1</version.jsoup>
     <version.picocli>4.7.7</version.picocli>
     <version.spotbugs-annotations>4.10.5</version.spotbugs-annotations>
-    <version.jakartaee-bom>10.0.0</version.jakartaee-bom>
+    <version.jakartaee-bom>11.0.0</version.jakartaee-bom>
     <version.jspecify>1.0.1</version.jspecify>
-    <version.oauth2-oidc-sdk>11.38.2</version.oauth2-oidc-sdk>
-    <version.bouncycastle>1.86</version.bouncycastle>
+    <version.oauth2-oidc-sdk>11.39.1</version.oauth2-oidc-sdk>
+    <version.bouncycastle>1.87</version.bouncycastle>
     <version.auto-service>1.1.1</version.auto-service>
     <version.mustache-compiler>0.9.14</version.mustache-compiler>
     <version.junit>6.1.3</version.junit>
     <version.hamcrest>3.0</version.hamcrest>
-    <version.mockito>5.24.0</version.mockito>
+    <version.mockito>5.25.0</version.mockito>
     <version.testcontainers>2.0.5</version.testcontainers>
-    <version.rest-assured>5.5.7</version.rest-assured>
+    <version.rest-assured>7.0.0</version.rest-assured>
     <version.slf4j>2.0.20</version.slf4j>
-    <version.micrometer>1.17.2</version.micrometer>
-    <version.nimbus-jose-jwt>10.10</version.nimbus-jose-jwt>
-    <version.logback.classic>1.6.6</version.logback.classic>
+    <version.micrometer>1.18.0</version.micrometer>
+    <version.nimbus-jose-jwt>10.11</version.nimbus-jose-jwt>
+    <version.logback.classic>1.6.8</version.logback.classic>
     <version.wiremock>4.0.0-beta.44</version.wiremock>
     <version.handlebars>4.5.0</version.handlebars>
 
-    <spotless-maven-plugin.version>3.11.0</spotless-maven-plugin.version>
+    <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
     <jacoco.version>0.8.16</jacoco.version>
     <maven-enforcer.version>3.7.0</maven-enforcer.version>
     <maven-surefire.version>3.6.1</maven-surefire.version>
@@ -77,12 +77,12 @@
     <maven-deploy.version>3.2.0</maven-deploy.version>
     <maven-jar.version>3.5.1</maven-jar.version>
     <maven-resources.version>3.5.0</maven-resources.version>
-    <flatten-maven.version>1.8.0</flatten-maven.version>
+    <flatten-maven.version>1.10.1</flatten-maven.version>
     <maven-source.version>3.4.0</maven-source.version>
     <maven-assembly.version>3.8.0</maven-assembly.version>
     <maven-site.version>3.22.0</maven-site.version>
     <maven-dependency.version>3.11.0</maven-dependency.version>
-    <extra-enforcer-rules.version>1.12.1</extra-enforcer-rules.version>
+    <extra-enforcer-rules.version>1.13.0</extra-enforcer-rules.version>
 
     <maven-shade.version>3.6.2</maven-shade.version>
 
