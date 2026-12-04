@@ -1,0 +1,4 @@
+[[IgnoredVulns]]
+id = "GHSA-3x3v-w654-m28m"
+effectiveUntil = 2027-02-01
+reason = "Exploitation requires multipart form parsing to be enabled, so that a GET request carrying a multipart/form-data body is parsed when the application reads request parameters. Multipart parsing is not enabled in this service: no multipart configuration is registered and the endpoints only accept URL-encoded forms, confirmed by code review. The CVE (CVE-2026-3260) was rejected by its CNA because the default maximum request size already limits such bodies. No fixed version is available. Not exploitable in the current code and configuration."
