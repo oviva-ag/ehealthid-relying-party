@@ -169,7 +169,7 @@ Use environment variables to configure the relying party server.
 The image is based on Oviva's hardened [`java-25`](https://github.com/orgs/oviva-ag/packages/container/package/base-images%2Fjava-25) image (Distroless, Apache 2.0):
 
 - It runs as the `nonroot` user (UID 65532) and has no shell. Mounted files such as the JWKS must be readable by that user.
-- Add JVM options with `JAVA_OPTIONS`, as before. `run-java.sh` is replaced by a launcher binary that reads the same variable.
+- Add JVM options with `JAVA_OPTIONS`.
 
 # Generate Keys & Register for Federation
 
