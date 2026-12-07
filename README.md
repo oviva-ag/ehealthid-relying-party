@@ -164,6 +164,13 @@ Use environment variables to configure the relying party server.
 | `EHEALTHID_RP_LOG_LEVEL`                     | The log level.                                                                                                                                                             | `INFO`                                                            |
 | `EHEALTHID_RP_OPENID_PROVIDER_SIG_JWKS_PATH` | Path to a JWKS with signing keys for our openIdProvider, for example the id_token issued by the relying party will be signed with it. Will be generated if not configured. | `./openid_provider_sig_jwks.json`                                 |
 
+## Container image
+
+The image is based on Oviva's hardened [`java-25`](https://github.com/orgs/oviva-ag/packages/container/package/base-images%2Fjava-25) image (Distroless, Apache 2.0):
+
+- It runs as the `nonroot` user (UID 65532) and has no shell. Mounted files such as the JWKS must be readable by that user.
+- Add JVM options with `JAVA_OPTIONS`, as before. `run-java.sh` is replaced by a launcher binary that reads the same variable.
+
 # Generate Keys & Register for Federation
 
 In order to participate in the GesundheitsID one needs to register the entity statement of the IDP
