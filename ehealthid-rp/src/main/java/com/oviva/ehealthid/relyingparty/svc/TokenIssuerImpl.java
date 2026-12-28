@@ -16,7 +16,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.Date;
 import java.util.UUID;
-import javax.swing.*;
 
 public class TokenIssuerImpl implements TokenIssuer {
 

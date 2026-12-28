@@ -73,7 +73,7 @@ public class IdTokenVerifier {
     if (!Instant.ofEpochSecond(token.exp()).isAfter(now.minus(CLOCK_SKEW))) {
       throw AuthExceptions.invalidIdTokenClaim(issuer, "exp");
     }
-    if (!audience.equals(token.aud())) {
+    if (token.aud() == null || !token.aud().contains(audience)) {
       throw AuthExceptions.invalidIdTokenClaim(issuer, "aud");
     }
     if (nonce == null || !nonce.equals(token.nonce())) {

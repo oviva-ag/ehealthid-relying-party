@@ -12,6 +12,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,6 +39,25 @@ class IdTokenVerifierTest {
 
     assertEquals("user-1", got.body().sub());
     assertSame(jws, got.jws());
+  }
+
+  @Test
+  void verify_audienceArray() throws JOSEException {
+    var claims = validClaims();
+    claims.put("aud", List.of("https://other.example.com", AUDIENCE));
+    var jws = sign(key, claims);
+
+    var got = sut.verify(jws, new JWKSet(key));
+
+    assertEquals(List.of("https://other.example.com", AUDIENCE), got.body().aud());
+  }
+
+  @Test
+  void verify_audienceArrayWithoutUs() throws JOSEException {
+    var claims = validClaims();
+    claims.put("aud", List.of("https://other.example.com"));
+
+    assertInvalidClaim(sut, claims, "aud");
   }
 
   @Test

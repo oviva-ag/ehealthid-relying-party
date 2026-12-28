@@ -1,5 +1,6 @@
 package com.oviva.ehealthid.auth;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.nimbusds.jose.JWSObject;
@@ -12,7 +13,9 @@ public record IdTokenJWS(JWSObject jws, IdToken body) {
   public record IdToken(
       @JsonProperty("iss") String iss,
       @JsonProperty("sub") String sub,
-      @JsonProperty("aud") String aud,
+      // a single string or an array of strings
+      @JsonProperty("aud") @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+          List<String> aud,
       @JsonProperty("iat") long iat,
       @JsonProperty("exp") long exp,
       @JsonProperty("nbf") long nbf,
