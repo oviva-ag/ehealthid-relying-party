@@ -31,6 +31,8 @@ public class AuthService {
 
   private final FederationConfig federationConfig;
 
+  private static final SecureRandom secureRandom = new SecureRandom();
+
   public AuthService(
       URI baseUri,
       RelyingPartyConfig relyingPartyConfig,
@@ -56,12 +58,12 @@ public class AuthService {
     }
   }
 
-  private static String generatePkceCodeVerifier() {
-    var rng = new SecureRandom();
+  // 256 bits of entropy, used as PKCE code verifier and as nonce
+  // https://datatracker.ietf.org/doc/html/rfc7636#section-4.1
+  private static String generateSecureToken() {
 
-    // https://datatracker.ietf.org/doc/html/rfc7636#section-4.1
     var bytes = new byte[32];
-    rng.nextBytes(bytes);
+    secureRandom.nextBytes(bytes);
     return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
   }
 
@@ -72,17 +74,24 @@ public class AuthService {
 
     validateAuthorizationRequest(request);
 
-    var verifier = generatePkceCodeVerifier();
+    var verifier = generateSecureToken();
 
     var codeChallenge = calculateS256CodeChallenge(verifier);
 
     var relyingPartyCallback = baseUri.resolve("/auth/callback");
 
+    // the sectoral IdP must always get a nonce to bind its ID token to this session (A_23049),
+    // the client still only gets back the nonce it sent, if any
+    var idpNonce =
+        request.nonce() == null || request.nonce().isBlank()
+            ? generateSecureToken()
+            : request.nonce();
+
     var step1 =
         authenticationFlow.start(
             new AuthenticationFlow.Session(
                 request.state(),
-                request.nonce(),
+                idpNonce,
                 relyingPartyCallback,
                 codeChallenge,
                 federationConfig.scopes()));

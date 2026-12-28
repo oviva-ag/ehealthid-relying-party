@@ -41,6 +41,12 @@ public class AuthExceptions {
         AuthException.Reason.INVALID_ID_TOKEN);
   }
 
+  public static AuthException invalidIdTokenClaim(String issuer, String claim) {
+    return new AuthException(
+        "invalid ID token claim '%s' from sub=%s".formatted(claim, issuer),
+        AuthException.Reason.INVALID_ID_TOKEN);
+  }
+
   public static AuthException badIdToken(String issuer, Exception cause) {
     return new AuthException(
         "bad ID token from sub=%s".formatted(issuer), cause, AuthException.Reason.INVALID_ID_TOKEN);
