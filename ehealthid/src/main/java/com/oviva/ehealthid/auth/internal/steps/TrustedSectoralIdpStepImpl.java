@@ -5,6 +5,7 @@ import com.nimbusds.jose.JWEObject;
 import com.nimbusds.jose.crypto.MultiDecrypter;
 import com.oviva.ehealthid.auth.AuthExceptions;
 import com.oviva.ehealthid.auth.IdTokenJWS;
+import com.oviva.ehealthid.auth.internal.AuthenticationLevelVerifier;
 import com.oviva.ehealthid.auth.internal.IdTokenVerifier;
 import com.oviva.ehealthid.auth.steps.TrustedSectoralIdpStep;
 import com.oviva.ehealthid.crypto.KeySupplier;
@@ -83,8 +84,13 @@ public class TrustedSectoralIdpStepImpl implements TrustedSectoralIdpStep {
           new IdTokenVerifier(
               trustedIdpEntityStatement.body().sub(), selfIssuer.toString(), nonce, clock);
 
-      return verifier.verify(
-          signedJws, federationMasterClient.resolveOpenIdProviderJwks(trustedIdpEntityStatement));
+      var idToken =
+          verifier.verify(
+              signedJws,
+              federationMasterClient.resolveOpenIdProviderJwks(trustedIdpEntityStatement));
+      new AuthenticationLevelVerifier().verify(idToken.body());
+
+      return idToken;
 
     } catch (JOSEException | ParseException e) {
       throw AuthExceptions.badIdToken(trustedIdpEntityStatement.body().sub(), e);

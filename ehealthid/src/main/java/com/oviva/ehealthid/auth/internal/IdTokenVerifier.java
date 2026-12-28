@@ -16,11 +16,10 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Verifies ID tokens of a sectoral IdP according to A_23049.
+ * Verifies the signature and basic claims of a sectoral IdP's ID token according to A_23049. The
+ * level of assurance is checked by {@link AuthenticationLevelVerifier}.
  *
  * <p>https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
- *
- * <p>https://gemspec.gematik.de/docs/gemSpec/gemSpec_IDP_FD/latest/#3.6
  */
 public class IdTokenVerifier {
 

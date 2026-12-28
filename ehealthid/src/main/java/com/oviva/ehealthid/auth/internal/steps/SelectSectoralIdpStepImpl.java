@@ -1,6 +1,7 @@
 package com.oviva.ehealthid.auth.internal.steps;
 
 import com.oviva.ehealthid.auth.AuthExceptions;
+import com.oviva.ehealthid.auth.internal.LevelOfAssurance;
 import com.oviva.ehealthid.auth.steps.SelectSectoralIdpStep;
 import com.oviva.ehealthid.auth.steps.TrustedSectoralIdpStep;
 import com.oviva.ehealthid.crypto.KeySupplier;
@@ -80,7 +81,7 @@ public class SelectSectoralIdpStepImpl implements SelectSectoralIdpStep {
             .nonce(nonce)
             .state(state)
             .scopes(scopes)
-            .acrValues("gematik-ehealth-loa-high")
+            .acrValues(LevelOfAssurance.HIGH)
             .responseType("code");
 
     ParResponse res = null;
