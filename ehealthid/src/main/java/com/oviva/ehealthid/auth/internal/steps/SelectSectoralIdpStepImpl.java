@@ -16,6 +16,7 @@ import com.oviva.ehealthid.util.JsonCodec;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import jakarta.ws.rs.core.UriBuilder;
 import java.net.URI;
+import java.time.Clock;
 import java.util.List;
 
 /**
@@ -98,7 +99,9 @@ public class SelectSectoralIdpStepImpl implements SelectSectoralIdpStep {
         callbackUri,
         trustedIdpEntityStatement,
         relyingPartyEncKeySupplier,
-        fedMasterClient);
+        fedMasterClient,
+        nonce,
+        Clock.systemUTC());
   }
 
   private URI buildAuthorizationUrl(String parRequestUri, EntityStatement trustedEntityStatement) {

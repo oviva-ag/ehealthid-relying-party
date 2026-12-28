@@ -3,6 +3,7 @@ package com.oviva.ehealthid.relyingparty.svc;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -125,6 +126,40 @@ class AuthServiceTest {
     // when
     var res = sut.auth(req);
     assertNotNull(res.sessionId());
+  }
+
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(strings = {"", " "})
+  void auth_withoutNonce_generatesNonceForIdp(String clientNonce) {
+    var config = new RelyingPartyConfig(List.of("code"), List.of(REDIRECT_URI));
+    var fedConfig = FederationConfig.create().scopes(List.of("openid")).build();
+
+    var selectIdpStep = mock(SelectSectoralIdpStep.class);
+    var authFlow = mock(AuthenticationFlow.class);
+    when(authFlow.start(any())).thenReturn(selectIdpStep);
+
+    var sessionRepo = mock(SessionRepo.class);
+    var sut = new AuthService(BASE_URI, config, fedConfig, sessionRepo, null, authFlow);
+
+    var req =
+        new AuthorizationRequest("openid", "state", "code", "myapp", REDIRECT_URI, clientNonce);
+
+    // when
+    sut.auth(req);
+    sut.auth(req);
+
+    // then
+    var flowSessions = ArgumentCaptor.forClass(AuthenticationFlow.Session.class);
+    verify(authFlow, times(2)).start(flowSessions.capture());
+    var first = flowSessions.getAllValues().get(0).nonce();
+    var second = flowSessions.getAllValues().get(1).nonce();
+    assertEquals(43, first.length());
+    assertNotEquals(first, second);
+
+    var sessions = ArgumentCaptor.forClass(Session.class);
+    verify(sessionRepo, times(2)).save(sessions.capture());
+    assertEquals(clientNonce, sessions.getValue().nonce());
   }
 
   @ParameterizedTest

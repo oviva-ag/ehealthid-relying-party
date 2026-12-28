@@ -5,18 +5,17 @@ import com.nimbusds.jose.JWEObject;
 import com.nimbusds.jose.crypto.MultiDecrypter;
 import com.oviva.ehealthid.auth.AuthExceptions;
 import com.oviva.ehealthid.auth.IdTokenJWS;
-import com.oviva.ehealthid.auth.IdTokenJWS.IdToken;
+import com.oviva.ehealthid.auth.internal.IdTokenVerifier;
 import com.oviva.ehealthid.auth.steps.TrustedSectoralIdpStep;
-import com.oviva.ehealthid.crypto.JwsVerifier;
 import com.oviva.ehealthid.crypto.KeySupplier;
 import com.oviva.ehealthid.fedclient.FederationMasterClient;
 import com.oviva.ehealthid.fedclient.api.EntityStatementJWS;
 import com.oviva.ehealthid.fedclient.api.OpenIdClient;
-import com.oviva.ehealthid.util.JsonCodec;
-import com.oviva.ehealthid.util.JsonPayloadTransformer;
 import edu.umd.cs.findbugs.annotations.NonNull;
+import edu.umd.cs.findbugs.annotations.Nullable;
 import java.net.URI;
 import java.text.ParseException;
+import java.time.Clock;
 
 public class TrustedSectoralIdpStepImpl implements TrustedSectoralIdpStep {
 
@@ -29,6 +28,9 @@ public class TrustedSectoralIdpStepImpl implements TrustedSectoralIdpStep {
   private final KeySupplier relyingPartyEncKeySupplier;
   private final FederationMasterClient federationMasterClient;
 
+  private final String nonce;
+  private final Clock clock;
+
   public TrustedSectoralIdpStepImpl(
       @NonNull OpenIdClient openIdClient,
       @NonNull URI selfIssuer,
@@ -36,7 +38,9 @@ public class TrustedSectoralIdpStepImpl implements TrustedSectoralIdpStep {
       @NonNull URI callbackUri,
       @NonNull EntityStatementJWS trustedIdpEntityStatement,
       @NonNull KeySupplier relyingPartyEncKeySupplier,
-      @NonNull FederationMasterClient federationMasterClient) {
+      @NonNull FederationMasterClient federationMasterClient,
+      @Nullable String nonce,
+      @NonNull Clock clock) {
     this.openIdClient = openIdClient;
     this.selfIssuer = selfIssuer;
     this.idpRedirectUri = idpRedirectUri;
@@ -44,6 +48,8 @@ public class TrustedSectoralIdpStepImpl implements TrustedSectoralIdpStep {
     this.trustedIdpEntityStatement = trustedIdpEntityStatement;
     this.relyingPartyEncKeySupplier = relyingPartyEncKeySupplier;
     this.federationMasterClient = federationMasterClient;
+    this.nonce = nonce;
+    this.clock = clock;
   }
 
   @Override
@@ -73,17 +79,12 @@ public class TrustedSectoralIdpStepImpl implements TrustedSectoralIdpStep {
 
       var signedJws = jweObject.getPayload().toJWSObject();
 
-      var idpSigningKeys =
-          federationMasterClient.resolveOpenIdProviderJwks(trustedIdpEntityStatement);
-      if (!JwsVerifier.verify(idpSigningKeys, signedJws)) {
-        throw AuthExceptions.badIdTokenSignature(trustedIdpEntityStatement.body().sub());
-      }
+      var verifier =
+          new IdTokenVerifier(
+              trustedIdpEntityStatement.body().sub(), selfIssuer.toString(), nonce, clock);
 
-      var payload =
-          signedJws
-              .getPayload()
-              .toType(new JsonPayloadTransformer<>(IdToken.class, JsonCodec::readValue));
-      return new IdTokenJWS(signedJws, payload);
+      return verifier.verify(
+          signedJws, federationMasterClient.resolveOpenIdProviderJwks(trustedIdpEntityStatement));
 
     } catch (JOSEException | ParseException e) {
       throw AuthExceptions.badIdToken(trustedIdpEntityStatement.body().sub(), e);

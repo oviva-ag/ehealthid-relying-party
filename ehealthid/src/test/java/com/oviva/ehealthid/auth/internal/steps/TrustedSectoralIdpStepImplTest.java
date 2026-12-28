@@ -10,6 +10,7 @@ import com.nimbusds.jose.crypto.ECDHEncrypter;
 import com.nimbusds.jose.crypto.ECDSASigner;
 import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.JWKSet;
+import com.oviva.ehealthid.auth.IdTokenJWS;
 import com.oviva.ehealthid.fedclient.FederationMasterClient;
 import com.oviva.ehealthid.fedclient.api.EntityStatement;
 import com.oviva.ehealthid.fedclient.api.EntityStatement.Metadata;
@@ -20,6 +21,9 @@ import com.oviva.ehealthid.fedclient.api.OpenIdClient.TokenResponse;
 import com.oviva.ehealthid.test.ECKeyGenerator;
 import java.net.URI;
 import java.text.ParseException;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 
 class TrustedSectoralIdpStepImplTest {
@@ -29,21 +33,39 @@ class TrustedSectoralIdpStepImplTest {
 
     var redirectUri = URI.create("https://tk.example.com/auth?redirect_uri=urn:redirect:mystuff");
 
-    var sut = new TrustedSectoralIdpStepImpl(null, null, redirectUri, null, null, null, null);
+    var sut =
+        new TrustedSectoralIdpStepImpl(null, null, redirectUri, null, null, null, null, null, null);
 
     // when & then
     assertEquals(redirectUri, sut.idpRedirectUri());
   }
 
+  private static final Instant NOW = Instant.ofEpochSecond(1729249900);
+  private static final String NONCE = "H-124356jQstUSxNixvo9w";
+
   @Test
   void exchangeSectoralIdpCode() throws ParseException, JOSEException {
 
-    var selfIssuer = URI.create("https://fachdienst.example.com");
+    var idToken =
+        exchange(
+            NONCE,
+            NOW,
+            URI.create("https://fachdienst.example.com"),
+            URI.create("https://idbroker.tk.example.com"));
+
+    assertEquals(
+        "LWhefF_EOPv8DaFqmMuQVJA1qOfAX8zX75QU0vhVq7_niWBiBe2fRl5acPPxTNb-2kbEZaCQTI8PswuIpKJftpMPHvyCdXlGwC6qE68ag3vdIFAnsHTG1IqB7NOKgydnlA",
+        idToken.body().sub());
+    assertEquals("https://idbroker.tk.example.com", idToken.body().iss());
+  }
+
+  private IdTokenJWS exchange(String nonce, Instant now, URI selfIssuer, URI sectoralIdp)
+      throws ParseException, JOSEException {
+
     var callbackUri = selfIssuer.resolve("/callback");
 
     var fedmasterClient = mock(FederationMasterClient.class);
     var openIdClient = mock(OpenIdClient.class);
-    var sectoralIdp = URI.create("https://idbroker.tk.example.com");
 
     var tokenEndpoint = sectoralIdp.resolve("/token");
     var redirectUri = sectoralIdp.resolve("/auth?redirect_uri=urn:redirect:mystuff");
@@ -51,6 +73,7 @@ class TrustedSectoralIdpStepImplTest {
     var sectoralIdpKey = ECKeyGenerator.generate();
     var idpEntityStatement =
         EntityStatement.create()
+            .sub(sectoralIdp.toString())
             .jwks(new JWKSet(sectoralIdpKey))
             .metadata(
                 Metadata.create()
@@ -85,18 +108,13 @@ class TrustedSectoralIdpStepImplTest {
             callbackUri,
             idpJws,
             jwks::getKeyByKeyId,
-            fedmasterClient);
+            fedmasterClient,
+            nonce,
+            Clock.fixed(now, ZoneOffset.UTC));
 
     when(fedmasterClient.resolveOpenIdProviderJwks(idpJws)).thenReturn(new JWKSet(sectoralIdpKey));
 
-    // when
-    var idToken = sut.exchangeSectoralIdpCode(code, verifier);
-
-    // then
-    assertEquals(
-        "LWhefF_EOPv8DaFqmMuQVJA1qOfAX8zX75QU0vhVq7_niWBiBe2fRl5acPPxTNb-2kbEZaCQTI8PswuIpKJftpMPHvyCdXlGwC6qE68ag3vdIFAnsHTG1IqB7NOKgydnlA",
-        idToken.body().sub());
-    assertEquals(sectoralIdp.toString(), idToken.body().iss());
+    return sut.exchangeSectoralIdpCode(code, verifier);
   }
 
   private String mockIdToken(ECKey signingKey, ECKey encryptionKey) throws JOSEException {
@@ -112,7 +130,7 @@ class TrustedSectoralIdpStepImplTest {
           ],
           "iss": "https://idbroker.tk.example.com",
           "nonce": "H-124356jQstUSxNixvo9w",
-          "aud": "https://ehealthid.ovivadiga.com",
+          "aud": "https://fachdienst.example.com",
           "acr": "gematik-ehealth-loa-high",
           "urn:telematik:claims:profession": "1.2.276.0.76.4.49",
           "auth_time": 1729249870,
