@@ -54,7 +54,7 @@ public class ParBodyBuilder {
     return this;
   }
 
-  // "gematik-ehealth-loa-high" or "gematik-ehealth-loa-substancial"
+  /** see {@link com.oviva.ehealthid.auth.internal.LevelOfAssurance} */
   public ParBodyBuilder acrValues(String acrValues) {
     form.param("acr_values", acrValues);
     return this;

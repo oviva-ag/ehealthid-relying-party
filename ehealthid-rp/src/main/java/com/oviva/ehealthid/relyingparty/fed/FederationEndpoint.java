@@ -2,6 +2,7 @@ package com.oviva.ehealthid.relyingparty.fed;
 
 import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.JWKSet;
+import com.oviva.ehealthid.auth.internal.LevelOfAssurance;
 import com.oviva.ehealthid.fedclient.api.EntityStatement;
 import com.oviva.ehealthid.fedclient.api.EntityStatement.FederationEntity;
 import com.oviva.ehealthid.fedclient.api.EntityStatement.Metadata;
@@ -66,7 +67,7 @@ public class FederationEndpoint {
 
                             // according to the federation spec this is not required here, some
                             // sectoral IdPs require it though
-                            .defaultAcrValues(List.of("gematik-ehealth-loa-high"))
+                            .defaultAcrValues(List.of(LevelOfAssurance.HIGH))
 
                             // warn: this is a non-standard field, but needed by some sectoral IdPs
                             .tokenEndpointAuthMethod("self_signed_tls_client_auth")

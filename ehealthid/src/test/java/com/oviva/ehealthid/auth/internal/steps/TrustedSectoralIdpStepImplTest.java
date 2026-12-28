@@ -10,7 +10,9 @@ import com.nimbusds.jose.crypto.ECDHEncrypter;
 import com.nimbusds.jose.crypto.ECDSASigner;
 import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.JWKSet;
+import com.oviva.ehealthid.auth.AuthException;
 import com.oviva.ehealthid.auth.IdTokenJWS;
+import com.oviva.ehealthid.auth.internal.LevelOfAssurance;
 import com.oviva.ehealthid.fedclient.FederationMasterClient;
 import com.oviva.ehealthid.fedclient.api.EntityStatement;
 import com.oviva.ehealthid.fedclient.api.EntityStatement.Metadata;
@@ -59,7 +61,30 @@ class TrustedSectoralIdpStepImplTest {
     assertEquals("https://idbroker.tk.example.com", idToken.body().iss());
   }
 
+  @Test
+  void exchangeSectoralIdpCode_insufficientAuthenticationLevel() {
+
+    var e =
+        assertThrows(
+            AuthException.class,
+            () ->
+                exchange(
+                    NONCE,
+                    NOW,
+                    URI.create("https://fachdienst.example.com"),
+                    URI.create("https://idbroker.tk.example.com"),
+                    LevelOfAssurance.SUBSTANTIAL));
+
+    assertEquals(AuthException.Reason.INVALID_ID_TOKEN, e.reason());
+  }
+
   private IdTokenJWS exchange(String nonce, Instant now, URI selfIssuer, URI sectoralIdp)
+      throws ParseException, JOSEException {
+    return exchange(nonce, now, selfIssuer, sectoralIdp, LevelOfAssurance.HIGH);
+  }
+
+  private IdTokenJWS exchange(
+      String nonce, Instant now, URI selfIssuer, URI sectoralIdp, String acr)
       throws ParseException, JOSEException {
 
     var callbackUri = selfIssuer.resolve("/callback");
@@ -88,7 +113,7 @@ class TrustedSectoralIdpStepImplTest {
 
     var jwks = loadEncryptionKeys();
 
-    var rawIdToken = mockIdToken(sectoralIdpKey, jwks.getKeys().get(0).toECKey());
+    var rawIdToken = mockIdToken(sectoralIdpKey, jwks.getKeys().get(0).toECKey(), acr);
 
     var res = new TokenResponse(null, 0, rawIdToken, null, null);
 
@@ -117,7 +142,8 @@ class TrustedSectoralIdpStepImplTest {
     return sut.exchangeSectoralIdpCode(code, verifier);
   }
 
-  private String mockIdToken(ECKey signingKey, ECKey encryptionKey) throws JOSEException {
+  private String mockIdToken(ECKey signingKey, ECKey encryptionKey, String acr)
+      throws JOSEException {
 
     var idTokenPayload =
         """
@@ -142,7 +168,8 @@ class TrustedSectoralIdpStepImplTest {
     var signer = new ECDSASigner(signingKey);
 
     var header = new JWSHeader.Builder(JWSAlgorithm.ES256).keyID(signingKey.getKeyID()).build();
-    var jws = new JWSObject(header, new Payload(idTokenPayload));
+    var jws =
+        new JWSObject(header, new Payload(idTokenPayload.replace(LevelOfAssurance.HIGH, acr)));
     jws.sign(signer);
 
     var jwe =

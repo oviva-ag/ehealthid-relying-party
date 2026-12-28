@@ -3,6 +3,7 @@ package com.oviva.ehealthid.fedclient.api;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.nimbusds.jose.jwk.JWKSet;
+import com.oviva.ehealthid.auth.internal.LevelOfAssurance;
 import com.oviva.ehealthid.fedclient.api.EntityStatement.FederationEntity;
 import com.oviva.ehealthid.fedclient.api.EntityStatement.Metadata;
 import com.oviva.ehealthid.fedclient.api.EntityStatement.OpenIdRelyingParty;
@@ -72,7 +73,7 @@ class EntityStatementBuilderTest {
                             .scope("openid closedid")
                             .tokenEndpointAuthMethodsSupported(
                                 List.of("self_signed_tls_client_auth"))
-                            .defaultAcrValues(List.of("gematik-ehealth-loa-high"))
+                            .defaultAcrValues(List.of(LevelOfAssurance.HIGH))
                             .tokenEndpointAuthMethod("self_signed_tls_client_auth")
                             .build())
                     .build())
