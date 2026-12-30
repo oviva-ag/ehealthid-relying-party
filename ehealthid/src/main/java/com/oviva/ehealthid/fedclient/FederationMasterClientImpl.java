@@ -209,6 +209,7 @@ public class FederationMasterClientImpl implements FederationMasterClient {
   private List<IdpEntity> mustFetchIdpList() {
 
     var entityConfiguration = apiClient.fetchEntityConfiguration(fedMasterUri);
+    assertValidMasterEntityStatement(entityConfiguration);
 
     var idpListEndpoint =
         entityConfiguration.body().metadata().federationEntity().idpListEndpoint();
@@ -216,6 +217,13 @@ public class FederationMasterClientImpl implements FederationMasterClient {
     var idpJws = apiClient.fetchIdpList(URI.create(idpListEndpoint));
     if (idpJws == null || idpJws.body() == null || idpJws.body().idpEntities() == null) {
       throw FederationExceptions.emptyIdpList(fedMasterUri);
+    }
+
+    if (!idpJws.isValidAt(clock.instant())) {
+      throw FederationExceptions.invalidIdpList(fedMasterUri);
+    }
+    if (!idpJws.verifySignature(entityConfiguration.body().jwks())) {
+      throw FederationExceptions.invalidIdpList(fedMasterUri);
     }
 
     return idpJws.body().idpEntities();
