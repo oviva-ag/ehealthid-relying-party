@@ -107,6 +107,8 @@ public class FederationMasterClientImpl implements FederationMasterClient {
   @Override
   public EntityStatementJWS establishIdpTrust(URI issuer) {
 
+    assertIdpIsListed(issuer);
+
     var trustedFederationStatement = fetchTrustedFederationStatement(issuer);
 
     // the federation statement from the master will establish trust in the JWKS and the issuer URL
@@ -115,6 +117,15 @@ public class FederationMasterClientImpl implements FederationMasterClient {
     // entity statement
 
     return fetchTrustedEntityConfiguration(issuer, trustedFederationStatement.body().jwks());
+  }
+
+  private void assertIdpIsListed(URI issuer) {
+    for (IdpEntry idp : listAvailableIdps()) {
+      if (issuer.toString().equals(idp.iss())) {
+        return;
+      }
+    }
+    throw FederationExceptions.unlistedIdp(issuer.toString());
   }
 
   private EntityStatementJWS fetchTrustedEntityConfiguration(@NonNull URI sub, JWKSet trustStore) {
