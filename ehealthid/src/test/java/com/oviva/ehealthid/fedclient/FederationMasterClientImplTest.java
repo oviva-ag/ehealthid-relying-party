@@ -2,6 +2,9 @@ package com.oviva.ehealthid.fedclient;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.nimbusds.jose.JOSEException;
@@ -30,6 +33,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class FederationMasterClientImplTest {
 
   private static final URI FEDERATION_MASTER = URI.create("https://fedmaster.example.com");
+  private static final URI IDP_LIST_ENDPOINT = URI.create("https://fedmaster.example.com/idplist");
   private final Instant NOW = Instant.parse("2024-01-01T00:12:33.000Z");
   private final Clock clock = Clock.fixed(NOW, ZoneId.of("UTC"));
   @Mock FederationApiClient federationApiClient;
@@ -53,44 +57,116 @@ class FederationMasterClientImplTest {
   void getList() {
     var client = new FederationMasterClientImpl(FEDERATION_MASTER, federationApiClient, clock);
 
-    var idpListEndpoint = FEDERATION_MASTER.resolve("/idplist");
-    var es =
-        EntityStatement.create()
-            .metadata(
-                Metadata.create()
-                    .federationEntity(
-                        FederationEntity.create()
-                            .idpListEndpoint(idpListEndpoint.toString())
-                            .build())
-                    .build())
-            .build();
+    var fedmasterKeypair = ECKeyGenerator.example();
 
-    var jws = new EntityStatementJWS(null, es);
-    when(federationApiClient.fetchEntityConfiguration(FEDERATION_MASTER)).thenReturn(jws);
+    var federationFetchUrl = FEDERATION_MASTER.resolve("/fetch");
+
+    var fedmasterEntityConfigurationJws =
+        federationFetchFedmasterConfiguration(federationFetchUrl, fedmasterKeypair);
+    when(federationApiClient.fetchEntityConfiguration(FEDERATION_MASTER))
+        .thenReturn(fedmasterEntityConfigurationJws);
 
     var idp1Name = "AOK Testfalen";
     var idp2Name = "AOK Nordheim";
 
-    var idpListJws =
-        new IdpListJWS(
-            null,
-            new IdpList(
-                null,
-                0,
-                0,
-                0,
-                List.of(
-                    new IdpEntity(null, idp1Name, null, null, true),
-                    new IdpEntity(null, idp2Name, null, null, true))));
-    when(federationApiClient.fetchIdpList(idpListEndpoint)).thenReturn(idpListJws);
+    mockIdpList(
+        fedmasterKeypair,
+        NOW.plusSeconds(60),
+        new IdpEntity(null, idp1Name, null, null, true),
+        new IdpEntity(null, idp2Name, null, null, true));
 
     // when
     var got = client.listAvailableIdps();
 
     // then
-
     assertEquals(idp1Name, got.get(0).name());
     assertEquals(idp2Name, got.get(1).name());
+  }
+
+  @Test
+  void getIdpList_badSignature() {
+    var client = new FederationMasterClientImpl(FEDERATION_MASTER, federationApiClient, clock);
+
+    var federationFetchUrl = FEDERATION_MASTER.resolve("/fetch");
+
+    var fedmasterEntityConfigurationJws =
+        federationFetchFedmasterConfiguration(federationFetchUrl, ECKeyGenerator.example());
+    when(federationApiClient.fetchEntityConfiguration(FEDERATION_MASTER))
+        .thenReturn(fedmasterEntityConfigurationJws);
+    mockIdpList(ECKeyGenerator.generate(), NOW.plusSeconds(60));
+
+    // when
+    var e = assertThrows(FederationException.class, () -> client.listAvailableIdps());
+
+    // then
+    assertEquals("list of idps invalid 'https://fedmaster.example.com'", e.getMessage());
+  }
+
+  @Test
+  void getList_expired() {
+    var client = new FederationMasterClientImpl(FEDERATION_MASTER, federationApiClient, clock);
+
+    var federationFetchUrl = FEDERATION_MASTER.resolve("/fetch");
+    var fedmasterKeypair = ECKeyGenerator.example();
+
+    var fedmasterEntityConfigurationJws =
+        federationFetchFedmasterConfiguration(federationFetchUrl, fedmasterKeypair);
+    when(federationApiClient.fetchEntityConfiguration(FEDERATION_MASTER))
+        .thenReturn(fedmasterEntityConfigurationJws);
+    mockIdpList(fedmasterKeypair, NOW.minusSeconds(60));
+
+    // when
+    var e = assertThrows(FederationException.class, () -> client.listAvailableIdps());
+
+    // then
+    assertEquals("list of idps invalid 'https://fedmaster.example.com'", e.getMessage());
+  }
+
+  @Test
+  void getList_expiredFedmasterConfig() {
+    var client = new FederationMasterClientImpl(FEDERATION_MASTER, federationApiClient, clock);
+
+    var fedmasterKeypair = ECKeyGenerator.example();
+
+    var fedmasterEntityConfigurationJws = expiredFedmasterConfiguration(fedmasterKeypair);
+
+    when(federationApiClient.fetchEntityConfiguration(FEDERATION_MASTER))
+        .thenReturn(fedmasterEntityConfigurationJws);
+
+    // when
+    var e = assertThrows(FederationException.class, () -> client.listAvailableIdps());
+
+    // then
+    assertEquals(
+        "entity statement of 'https://fedmaster.example.com' expired or not yet valid",
+        e.getMessage());
+  }
+
+  @Test
+  void establishTrust_issuerNotInIdpList() {
+    var client = new FederationMasterClientImpl(FEDERATION_MASTER, federationApiClient, clock);
+
+    var issuer = URI.create("https://invalid-relying-party.example.com");
+
+    var fedmasterKeypair = ECKeyGenerator.example();
+    var federationFetchUrl = FEDERATION_MASTER.resolve("/fetch");
+
+    var fedmasterEntityConfigurationJws =
+        federationFetchFedmasterConfiguration(federationFetchUrl, fedmasterKeypair);
+    when(federationApiClient.fetchEntityConfiguration(FEDERATION_MASTER))
+        .thenReturn(fedmasterEntityConfigurationJws);
+    mockIdpList(
+        fedmasterKeypair,
+        NOW.plusSeconds(60),
+        new IdpEntity("https://idp-tk.example.com", "AOK Testfalen", null, null, true));
+
+    // when
+    var e = assertThrows(FederationException.class, () -> client.establishIdpTrust(issuer));
+
+    // then
+    assertEquals("idp is not in trusted idp list: sub=" + issuer, e.getMessage());
+    verify(federationApiClient, never()).fetchFederationStatement(any(), any(), any());
+    verify(federationApiClient, never()).fetchEntityConfiguration(issuer);
   }
 
   @Test
@@ -152,6 +228,10 @@ class FederationMasterClientImplTest {
 
     var fedmasterEntityConfigurationJws =
         federationFetchFedmasterConfiguration(federationFetchUrl, fedmasterKeypair);
+    mockIdpList(
+        fedmasterKeypair,
+        NOW.plusSeconds(60),
+        new IdpEntity(issuer.toString(), "AOK Testfalen", null, null, true));
 
     var trustedSectoralIdpKeypair = ECKeyGenerator.generate();
     var trustedFederationStatement =
@@ -190,6 +270,10 @@ class FederationMasterClientImplTest {
 
     var fedmasterEntityConfigurationJws =
         federationFetchFedmasterConfiguration(federationFetchUrl, fedmasterKeypair);
+    mockIdpList(
+        fedmasterKeypair,
+        NOW.plusSeconds(60),
+        new IdpEntity(issuer.toString(), "AOK Testfalen", null, null, true));
 
     var trustedSectoralIdpKeypair =
         new com.nimbusds.jose.jwk.gen.ECKeyGenerator(Curve.P_256).generate();
@@ -231,6 +315,10 @@ class FederationMasterClientImplTest {
 
     var fedmasterEntityConfigurationJws =
         federationFetchFedmasterConfiguration(federationFetchUrl, fedmasterKeypair);
+    mockIdpList(
+        fedmasterKeypair,
+        NOW.plusSeconds(60),
+        new IdpEntity(issuer.toString(), "AOK Testfalen", null, null, true));
 
     var trustedSectoralIdpKeypair = ECKeyGenerator.generate();
     var trustedFederationStatement =
@@ -270,6 +358,10 @@ class FederationMasterClientImplTest {
 
     var fedmasterEntityConfigurationJws =
         federationFetchFedmasterConfiguration(federationFetchUrl, fedmasterKeypair);
+    mockIdpList(
+        fedmasterKeypair,
+        NOW.plusSeconds(60),
+        new IdpEntity(issuer.toString(), "AOK Testfalen", null, null, true));
 
     var trustedSectoralIdpKeypair = ECKeyGenerator.generate();
     var trustedFederationStatement =
@@ -303,6 +395,10 @@ class FederationMasterClientImplTest {
 
     var fedmasterEntityConfigurationJws =
         federationFetchFedmasterConfiguration(federationFetchUrl, fedmasterKeypair);
+    mockIdpList(
+        fedmasterKeypair,
+        NOW.plusSeconds(60),
+        new IdpEntity(issuer.toString(), "AOK Testfalen", null, null, true));
 
     var trustedSectoralIdpKeypair = ECKeyGenerator.generate();
 
@@ -337,6 +433,10 @@ class FederationMasterClientImplTest {
 
     var fedmasterEntityConfigurationJws =
         federationFetchFedmasterConfiguration(federationFetchUrl, fedmasterKeypair);
+    mockIdpList(
+        fedmasterKeypair,
+        NOW.plusSeconds(60),
+        new IdpEntity(issuer.toString(), "AOK Testfalen", null, null, true));
 
     var sectoralIdpKeypair = ECKeyGenerator.generate();
     var trustedFederationStatement =
@@ -692,6 +792,7 @@ class FederationMasterClientImplTest {
                     .federationEntity(
                         FederationEntity.create()
                             .federationFetchEndpoint(fetchUrl.toString())
+                            .idpListEndpoint(IDP_LIST_ENDPOINT.toString())
                             .build())
                     .build())
             .build();
@@ -733,5 +834,12 @@ class FederationMasterClientImplTest {
     var signed = JwsUtils.toJws(unrelatedKey, JsonCodec.writeValueAsString(body));
 
     return new EntityStatementJWS(signed, body);
+  }
+
+  private void mockIdpList(ECKey signingKey, Instant expiry, IdpEntity... entities) {
+    var idpList = new IdpList(null, expiry.getEpochSecond(), 0, 0, List.of(entities));
+    var idpListJws =
+        new IdpListJWS(JwsUtils.toJws(signingKey, JsonCodec.writeValueAsString(idpList)), idpList);
+    when(federationApiClient.fetchIdpList(IDP_LIST_ENDPOINT)).thenReturn(idpListJws);
   }
 }
