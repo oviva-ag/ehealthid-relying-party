@@ -107,6 +107,8 @@ public class FederationMasterClientImpl implements FederationMasterClient {
   @Override
   public EntityStatementJWS establishIdpTrust(URI issuer) {
 
+    assertIdpIsListed(issuer);
+
     var trustedFederationStatement = fetchTrustedFederationStatement(issuer);
 
     // the federation statement from the master will establish trust in the JWKS and the issuer URL
@@ -115,6 +117,13 @@ public class FederationMasterClientImpl implements FederationMasterClient {
     // entity statement
 
     return fetchTrustedEntityConfiguration(issuer, trustedFederationStatement.body().jwks());
+  }
+
+  private void assertIdpIsListed(URI issuer) {
+    mustFetchIdpList().stream()
+        .filter(idp -> issuer.toString().equals(idp.iss()))
+        .findAny()
+        .orElseThrow(() -> FederationExceptions.unlistedIdp(issuer.toString()));
   }
 
   private EntityStatementJWS fetchTrustedEntityConfiguration(@NonNull URI sub, JWKSet trustStore) {
@@ -137,8 +146,7 @@ public class FederationMasterClientImpl implements FederationMasterClient {
   }
 
   private EntityStatementJWS fetchTrustedFederationStatement(URI issuer) {
-    var masterEntityConfiguration = apiClient.fetchEntityConfiguration(fedMasterUri);
-    assertValidMasterEntityStatement(masterEntityConfiguration);
+    var masterEntityConfiguration = fetchTrustedMasterEntityConfiguration();
 
     var federationFetchEndpoint = getFederationFetchEndpoint(masterEntityConfiguration.body());
 
@@ -184,6 +192,12 @@ public class FederationMasterClientImpl implements FederationMasterClient {
     return URI.create(uri);
   }
 
+  private EntityStatementJWS fetchTrustedMasterEntityConfiguration() {
+    var es = apiClient.fetchEntityConfiguration(fedMasterUri);
+    assertValidMasterEntityStatement(es);
+    return es;
+  }
+
   private void assertValidMasterEntityStatement(EntityStatementJWS entityStatement) {
 
     if (!entityStatement.isValidAt(clock.instant())) {
@@ -197,7 +211,7 @@ public class FederationMasterClientImpl implements FederationMasterClient {
 
   private List<IdpEntity> mustFetchIdpList() {
 
-    var entityConfiguration = apiClient.fetchEntityConfiguration(fedMasterUri);
+    var entityConfiguration = fetchTrustedMasterEntityConfiguration();
 
     var idpListEndpoint =
         entityConfiguration.body().metadata().federationEntity().idpListEndpoint();
@@ -205,6 +219,13 @@ public class FederationMasterClientImpl implements FederationMasterClient {
     var idpJws = apiClient.fetchIdpList(URI.create(idpListEndpoint));
     if (idpJws == null || idpJws.body() == null || idpJws.body().idpEntities() == null) {
       throw FederationExceptions.emptyIdpList(fedMasterUri);
+    }
+
+    if (!idpJws.isValidAt(clock.instant())) {
+      throw FederationExceptions.invalidIdpList(fedMasterUri);
+    }
+    if (!idpJws.verifySignature(entityConfiguration.body().jwks())) {
+      throw FederationExceptions.invalidIdpList(fedMasterUri);
     }
 
     return idpJws.body().idpEntities();

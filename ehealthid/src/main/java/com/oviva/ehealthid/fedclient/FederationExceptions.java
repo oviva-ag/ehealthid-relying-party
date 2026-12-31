@@ -111,4 +111,16 @@ public class FederationExceptions {
     return new FederationException(
         "failed to parse signed jwks", cause, FederationException.Reason.INVALID_ENTITY_STATEMENT);
   }
+
+  public static FederationException unlistedIdp(String issuer) {
+    return new FederationException(
+        "idp is not in trusted idp list: sub=%s".formatted(issuer),
+        FederationException.Reason.UNTRUSTED_IDP);
+  }
+
+  public static FederationException invalidIdpList(URI master) {
+    return new FederationException(
+        "list of idps invalid '%s'".formatted(master),
+        FederationException.Reason.BAD_FEDERATION_MASTER);
+  }
 }

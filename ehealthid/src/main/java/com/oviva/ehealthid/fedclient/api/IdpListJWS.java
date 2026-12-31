@@ -1,6 +1,8 @@
 package com.oviva.ehealthid.fedclient.api;
 
 import com.nimbusds.jose.JWSObject;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.oviva.ehealthid.crypto.JwsVerifier;
 import com.oviva.ehealthid.fedclient.FederationExceptions;
 import com.oviva.ehealthid.util.JsonCodec;
 import com.oviva.ehealthid.util.JsonPayloadTransformer;
@@ -33,5 +35,9 @@ public record IdpListJWS(JWSObject jws, IdpList body) implements TemporalValid {
   public boolean isValidAt(Instant pointInTime) {
     var epoch = pointInTime.getEpochSecond();
     return body.nbf() < epoch && epoch < body.exp();
+  }
+
+  public boolean verifySignature(JWKSet jwks) {
+    return JwsVerifier.verify(jwks, jws);
   }
 }
