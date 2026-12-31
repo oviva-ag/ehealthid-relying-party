@@ -120,12 +120,10 @@ public class FederationMasterClientImpl implements FederationMasterClient {
   }
 
   private void assertIdpIsListed(URI issuer) {
-    for (IdpEntry idp : listAvailableIdps()) {
-      if (issuer.toString().equals(idp.iss())) {
-        return;
-      }
-    }
-    throw FederationExceptions.unlistedIdp(issuer.toString());
+    mustFetchIdpList().stream()
+        .filter(idp -> issuer.toString().equals(idp.iss()))
+        .findAny()
+        .orElseThrow(() -> FederationExceptions.unlistedIdp(issuer.toString()));
   }
 
   private EntityStatementJWS fetchTrustedEntityConfiguration(@NonNull URI sub, JWKSet trustStore) {
