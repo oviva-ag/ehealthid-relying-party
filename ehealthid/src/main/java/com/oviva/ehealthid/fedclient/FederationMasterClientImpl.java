@@ -148,8 +148,7 @@ public class FederationMasterClientImpl implements FederationMasterClient {
   }
 
   private EntityStatementJWS fetchTrustedFederationStatement(URI issuer) {
-    var masterEntityConfiguration = apiClient.fetchEntityConfiguration(fedMasterUri);
-    assertValidMasterEntityStatement(masterEntityConfiguration);
+    var masterEntityConfiguration = fetchTrustedMasterEntityConfiguration();
 
     var federationFetchEndpoint = getFederationFetchEndpoint(masterEntityConfiguration.body());
 
@@ -195,6 +194,12 @@ public class FederationMasterClientImpl implements FederationMasterClient {
     return URI.create(uri);
   }
 
+  private EntityStatementJWS fetchTrustedMasterEntityConfiguration() {
+    var es = apiClient.fetchEntityConfiguration(fedMasterUri);
+    assertValidMasterEntityStatement(es);
+    return es;
+  }
+
   private void assertValidMasterEntityStatement(EntityStatementJWS entityStatement) {
 
     if (!entityStatement.isValidAt(clock.instant())) {
@@ -208,8 +213,7 @@ public class FederationMasterClientImpl implements FederationMasterClient {
 
   private List<IdpEntity> mustFetchIdpList() {
 
-    var entityConfiguration = apiClient.fetchEntityConfiguration(fedMasterUri);
-    assertValidMasterEntityStatement(entityConfiguration);
+    var entityConfiguration = fetchTrustedMasterEntityConfiguration();
 
     var idpListEndpoint =
         entityConfiguration.body().metadata().federationEntity().idpListEndpoint();
