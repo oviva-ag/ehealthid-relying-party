@@ -1,6 +1,6 @@
 # Oviva's hardened java-25 image (Distroless, java-launcher, runs as nonroot 65532), published under Apache 2.0.
 # Pinned by digest: ghcr tags are not immutable.
-FROM ghcr.io/oviva-ag/base-images/java-25:v1.9.0@sha256:8a079c97f385a7350a4cfcd292ca8ea6f8ff018b2f748dbae62702302ca6cbc5
+FROM ghcr.io/oviva-ag/base-images/java-25:v1.10.0@sha256:f15ee47aa87906cda13cdd54b2c4b201444ba73388ddcb7f9635c5cb9c74d60f
 
 LABEL org.opencontainers.image.source="https://github.com/oviva-ag/ehealthid-relying-party"
 
